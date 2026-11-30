@@ -392,10 +392,30 @@
   function preparaMappa() {
     if (map) return;
     map = L.map("map", { zoomControl: false, attributionControl: true, preferCanvas: true });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, crossOrigin: true, opacity: 0.6,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-    }).addTo(map);
+    });
+    // vista satellitare (foto aeree Esri) con nomi di vie e paesi sopra
+    const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+    const sat = L.layerGroup([
+      L.tileLayer(ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20, maxNativeZoom: 19, attribution: "Foto aeree &copy; Esri, Maxar, Earthstar Geographics" }),
+      L.tileLayer(ESRI + "Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20, maxNativeZoom: 19, opacity: 0.7 }),
+      L.tileLayer(ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20, maxNativeZoom: 19 }),
+    ]);
+    let satOn = false;
+    try { satOn = localStorage.getItem("cv-satellite") === "1"; } catch (e) { /* niente */ }
+    const metti = () => {
+      if (satOn) { map.removeLayer(osm); sat.addTo(map); } else { map.removeLayer(sat); osm.addTo(map); }
+      $("btnSat").classList.toggle("on", satOn);
+      $("btnSat").textContent = satOn ? "Mappa" : "Satellite";
+      $("mappa").classList.toggle("satellite", satOn);
+    };
+    metti();
+    $("btnSat").addEventListener("click", () => {
+      satOn = !satOn; metti();
+      try { localStorage.setItem("cv-satellite", satOn ? "1" : "0"); } catch (e) { /* niente */ }
+    });
     renderer = L.canvas({ tolerance: 8 });
     gBase = L.layerGroup().addTo(map); gOpt = L.layerGroup(); gDone = L.layerGroup().addTo(map);
     gTrack = L.layerGroup().addTo(map); gHl = L.layerGroup().addTo(map);

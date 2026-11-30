@@ -113,3 +113,10 @@ button, input { font: inherit; color: inherit; }
 .toast { position: fixed; z-index: 3000; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 64px); max-width: calc(100% - 32px); background: #17223b; color: #fff; padding: 10px 16px; border-radius: 12px; box-shadow: var(--shadow); font-size: 15px; text-align: center; }
 
 .me-dot { width: 20px; height: 20px; border-radius: 50%; background: var(--me); border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(26, 115, 232, .35), 0 1px 4px rgba(0,0,0,.4); }
+
+/* pulsante satellite / mappa */
+.icon.sat { width: auto; padding: 0 10px; font-size: 13px; font-weight: 700; }
+.icon.solid.sat.on { background: var(--panel); color: var(--fg); }
+.mapbtns { align-items: flex-end; }
+/* sopra la foto aerea le linee devono staccare di più */
+#mappa.satellite .leaflet-tile-pane { filter: none; }
