@@ -1,12 +1,12 @@
 /* CityVisionAI: tiene l'app sul telefono anche senza internet e ricorda i pezzi di mappa già visti. */
-const VERSIONE = "cv-2";
+const VERSIONE = "cv-3";
 const APP = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "lib/leaflet.js", "lib/leaflet.css",
   "icone/icona-192.png", "icone/icona-512.png", "icone/icona-maskable-512.png", "icone/apple-touch-icon.png", "icone/favicon.png", "paesi/rovato.json"];
 const TILES = "cv-tiles";
 const MAX_TILES = 4000;
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSIONE).then((c) => c.addAll(APP)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSIONE).then((c) => c.addAll(APP.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSIONE && k !== TILES).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -36,7 +36,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin === location.origin) {
     // file dell'app: internet se c'è (per avere gli aggiornamenti), altrimenti la copia salvata
     // (con segnale debole aspetto al massimo 4 secondi)
-    const dalWeb = fetch(req).then((r) => {
+    const dalWeb = fetch(req, { cache: "no-cache" }).then((r) => {
       if (r.ok) { const cp = r.clone(); caches.open(VERSIONE).then((c) => c.put(req, cp)); }
       return r;
     });

@@ -736,7 +736,21 @@
   });
 
   // ================= avvio =================
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+  // aggiornamenti: controllo all'apertura e quando si torna all'app; se c'è una versione nuova ricarico da solo
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+      reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+    }).catch(() => {});
+    let ricaricata = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || ricaricata) return;
+      ricaricata = true;
+      const prova = () => { if (registro) { setTimeout(prova, 30000); return; } location.reload(); };
+      prova();
+    });
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   window.CV = { motore, puntoDentro, decodifica, codifica }; // per le prove
   primaVolta().then(disegnaHome);
