@@ -1,5 +1,5 @@
 /* CityVisionAI: tiene l'app sul telefono anche senza internet e ricorda i pezzi di mappa già visti. */
-const VERSIONE = "cv-3";
+const VERSIONE = "cv-4";
 const APP = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "lib/leaflet.js", "lib/leaflet.css",
   "icone/icona-192.png", "icone/icona-512.png", "icone/icona-maskable-512.png", "icone/apple-touch-icon.png", "icone/favicon.png", "paesi/rovato.json"];
 const TILES = "cv-tiles";

@@ -14,7 +14,7 @@
 <link rel="icon" href="icone/favicon.png">
 <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
 <link rel="stylesheet" href="lib/leaflet.css">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -78,7 +78,8 @@
     </div>
     <div class="actions">
       <button id="btnGiro" class="btn go" type="button">▶ Inizia giro</button>
-      <button id="btnVie" class="btn" type="button">Elenco vie</button>
+      <button id="btnGiorni" class="btn" type="button">Giornate</button>
+      <button id="btnVie" class="btn" type="button">Vie</button>
     </div>
   </div>
 
@@ -97,6 +98,27 @@
       </div>
       <input id="qVia" type="search" placeholder="Cerca una via" autocomplete="off">
       <div id="elencoVie" class="elenco"></div>
+    </div>
+  </div>
+
+  <!-- foglio giornate -->
+  <div id="sheetGiorni" class="sheet" hidden>
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <b>Giornate di lavoro</b>
+        <button class="icon" type="button" data-close aria-label="Chiudi">✕</button>
+      </div>
+      <div class="orerow"><span>Ore al giorno</span>
+        <div class="seg seg5" id="oreSeg">
+          <button type="button" data-ore="3">3</button><button type="button" data-ore="4">4</button><button type="button" data-ore="5">5</button><button type="button" data-ore="6">6</button><button type="button" data-ore="8">8</button>
+        </div>
+      </div>
+      <p class="note">Ogni giornata è una zona del paese, con un colore sulla mappa. Tocca un giorno per vedere solo le sue vie. Le ore sono una stima.</p>
+      <div id="elencoGiorni" class="elenco"></div>
+      <div class="menu">
+        <button class="btn" type="button" id="btnTuttiGiorni" hidden>Mostra tutte le giornate</button>
+        <button class="btn" type="button" id="btnNoGiorni">Togli i colori delle giornate</button>
+      </div>
     </div>
   </div>
 
@@ -124,6 +146,6 @@
 <div id="toast" class="toast" hidden></div>
 
 <script src="lib/leaflet.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

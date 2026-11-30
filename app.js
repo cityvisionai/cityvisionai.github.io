@@ -441,6 +441,7 @@
     $("mNome").textContent = P.nome;
     $("mSub").textContent = (P.provincia ? "Provincia di " + P.provincia + " · " : "") + (P.fonte || "");
     $("btnAggiorna").hidden = !P.osm;
+    piano = null; pianoOn = false; giornoSel = -1;
     disegnaVie();
     disegnaFatte();
     disegnaGiri();
@@ -455,14 +456,103 @@
   function disegnaVie() {
     gBase.clearLayers(); gOpt.clearLayers(); gHl.clearLayers();
     for (const r of anelli(P.confine)) gBase.addLayer(L.polygon(r, { color: css("--brand"), weight: 1.5, dashArray: "5 5", fill: true, fillOpacity: 0.03, interactive: false, renderer }));
-    P.vie.forEach((v) => {
+    lineeVie = [];
+    P.vie.forEach((v, vi) => {
       if (v.k === 0) {
         const pl = L.polyline(v.p, { color: css("--todo"), weight: 4, opacity: 0.85, renderer });
         pl.on("click", () => evidenzia(v.n || SENZA_NOME, false));
-        gBase.addLayer(pl);
+        gBase.addLayer(pl); lineeVie[vi] = pl;
       } else gOpt.addLayer(L.polyline(v.p, { color: css("--opt"), weight: 2, opacity: 0.8, dashArray: "4 4", renderer, interactive: false }));
     });
     $("chkOpt").checked ? gOpt.addTo(map) : map.removeLayer(gOpt);
+    colora();
+  }
+
+  // ================= GIORNATE: il paese diviso in zone, una per giorno di lavoro =================
+  const COL_GIORNI = ["#2f6fdb", "#8e44ad", "#e67e22", "#0f9fa8", "#d63384", "#8d6e63", "#6b8e23", "#3949ab", "#c2185b", "#00897b", "#f4b400", "#5e35b1"];
+  const KM_ORA = 6.5;  // km di vie fatti in un'ora, contando manovre e ripassate (dal piano di Rovato: 32 km in 5 ore)
+  let lineeVie = [], piano = null, pianoOn = false, giornoSel = -1;
+  function oreGiorno() { try { return +localStorage.getItem("cv-ore-" + P.id) || 5; } catch (e) { return 5; } }
+  function pianifica() {
+    const ore = oreGiorno();
+    const kx = Math.cos(((P.centro && P.centro[0]) || 45.5) * Math.PI / 180);
+    const items = [];
+    P.vie.forEach((v, vi) => {
+      if (v.k !== 0 || !v.len) return;
+      let x = 0, y = 0; for (const p of v.p) { x += p[1] * kx; y += p[0]; }
+      items.push({ vi, x: x / v.p.length, y: y / v.p.length, len: v.len });
+    });
+    const tot = items.reduce((a, it) => a + it.len, 0);
+    const n = Math.max(1, Math.ceil(tot / 1000 / KM_ORA / ore - 0.1));
+    // divido a metà più volte lungo il lato più lungo, così ogni giornata è una zona compatta
+    function dividi(arr, k) {
+      if (k <= 1 || arr.length < 2) return [arr];
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const it of arr) { x0 = Math.min(x0, it.x); x1 = Math.max(x1, it.x); y0 = Math.min(y0, it.y); y1 = Math.max(y1, it.y); }
+      const ax = x1 - x0 > y1 - y0 ? "x" : "y";
+      arr = arr.slice().sort((a, b) => a[ax] - b[ax]);
+      const k1 = Math.floor(k / 2), tt = arr.reduce((a, it) => a + it.len, 0), target = tt * k1 / k;
+      let acc = 0, cut = 0;
+      while (cut < arr.length - 1 && acc + arr[cut].len / 2 < target) { acc += arr[cut].len; cut++; }
+      cut = Math.max(1, cut);
+      return dividi(arr.slice(0, cut), k1).concat(dividi(arr.slice(cut), k - k1));
+    }
+    let gruppi = dividi(items, n).filter((g) => g.length).map((g) => {
+      const len = g.reduce((a, it) => a + it.len, 0);
+      return { vv: g.map((it) => it.vi), len, x: g.reduce((a, it) => a + it.x * it.len, 0) / len, y: g.reduce((a, it) => a + it.y * it.len, 0) / len };
+    });
+    // ordine: parto dalla zona più vicina al centro del paese, poi la più vicina alla precedente
+    const c0 = P.centro ? { x: P.centro[1] * kx, y: P.centro[0] } : gruppi[0];
+    const ord = []; let cur = c0;
+    while (gruppi.length) {
+      let bi = 0, bd = Infinity;
+      gruppi.forEach((g, i) => { const d = Math.hypot(g.x - cur.x, g.y - cur.y); if (d < bd) { bd = d; bi = i; } });
+      cur = gruppi.splice(bi, 1)[0]; ord.push(cur);
+    }
+    const dayOf = new Int16Array(P.vie.length).fill(-1);
+    ord.forEach((g, i) => { g.i = i; g.col = COL_GIORNI[i % COL_GIORNI.length]; for (const vi of g.vv) dayOf[vi] = i; });
+    piano = { ore, giorni: ord, dayOf };
+  }
+  function colora() {
+    if (!lineeVie.length) return;
+    if (pianoOn && !piano) pianifica();
+    lineeVie.forEach((pl, vi) => {
+      if (!pl) return;
+      if (!pianoOn) { pl.setStyle({ color: css("--todo"), opacity: 0.85, weight: 4 }); return; }
+      const d = piano.dayOf[vi];
+      const on = giornoSel < 0 || d === giornoSel;
+      pl.setStyle({ color: d >= 0 ? piano.giorni[d].col : css("--todo"), opacity: on ? 0.95 : 0.12, weight: on ? 5 : 3 });
+    });
+    $("btnGiorni").classList.toggle("on", pianoOn);
+  }
+  function fattoGiorno(g) {
+    let f = 0; for (const vi of g.vv) for (const i of P.vie[vi].pz) if (cov[i]) f += E.pezzi[i].len;
+    return g.len ? 100 * f / g.len : 0;
+  }
+  function elencoGiorni() {
+    if (!piano) pianifica();
+    const ore = piano.ore;
+    for (const b of $("oreSeg").children) b.classList.toggle("on", +b.dataset.ore === ore);
+    $("elencoGiorni").innerHTML = piano.giorni.map((g) => {
+      const nomi = [...new Set(g.vv.map((vi) => P.vie[vi].n || SENZA_NOME))].sort((a, b) => a.localeCompare(b, "it"));
+      const pc = fattoGiorno(g), st = pc >= 90 ? "ok" : pc >= 15 ? "part" : "todo";
+      const mostra = nomi.filter((x) => x !== SENZA_NOME);
+      const testo = mostra.slice(0, 6).join(", ") + (mostra.length > 6 ? ` e altre ${mostra.length - 6}` : "");
+      return `<button class="riga giorno${g.i === giornoSel ? " sel" : ""}" type="button" data-g="${g.i}">
+        <span class="gdot" style="background:${g.col}"></span>
+        <span class="gtxt"><b>Giorno ${g.i + 1}</b><small>${fmtKm(g.len)} km di vie · circa ${Math.max(1, Math.round(g.len / 1000 / KM_ORA))} ore</small><small class="gvie">${esc(testo)}</small></span>
+        <span class="chip c-${st}">${Math.round(pc)}%</span></button>`;
+    }).join("");
+    $("btnTuttiGiorni").hidden = giornoSel < 0;
+  }
+  function scegliGiorno(i) {
+    giornoSel = i; pianoOn = true; colora();
+    if (i >= 0) {
+      const g = piano.giorni[i];
+      segui = false; $("btnSegui").classList.remove("on");
+      map.fitBounds(L.latLngBounds(g.vv.flatMap((vi) => P.vie[vi].p)), { maxZoom: 17, paddingTopLeft: [30, 80], paddingBottomRight: [30, 210] });
+      $("mSub").textContent = `Giorno ${i + 1} di ${piano.giorni.length} · ${Math.round(fattoGiorno(g))}% fatto`;
+    } else $("mSub").textContent = `Diviso in ${piano.giorni.length} giornate da circa ${piano.ore} ore`;
   }
   function disegnaFatte() {
     gDone.clearLayers();
@@ -627,6 +717,20 @@
     }
     disegnaHome();
   }
+
+  // ---- giornate ----
+  $("btnGiorni").addEventListener("click", () => { pianoOn = true; colora(); elencoGiorni(); $("sheetGiorni").hidden = false; if (giornoSel < 0) scegliGiorno(-1); });
+  $("oreSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ore]"); if (!b) return;
+    try { localStorage.setItem("cv-ore-" + P.id, b.dataset.ore); } catch (err) { /* niente */ }
+    piano = null; giornoSel = -1; pianifica(); colora(); elencoGiorni(); scegliGiorno(-1);
+  });
+  $("elencoGiorni").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (!b) return; $("sheetGiorni").hidden = true; scegliGiorno(+b.dataset.g); });
+  $("btnTuttiGiorni").addEventListener("click", () => { scegliGiorno(-1); elencoGiorni(); });
+  $("btnNoGiorni").addEventListener("click", () => {
+    pianoOn = false; giornoSel = -1; colora(); $("sheetGiorni").hidden = true;
+    $("mSub").textContent = (P.provincia ? "Provincia di " + P.provincia + " · " : "") + (P.fonte || "");
+  });
 
   // ---- elenco vie ----
   function elencoVie() {
