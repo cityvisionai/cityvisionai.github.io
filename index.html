@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CityVisionAI</title>
+<meta name="description" content="Copertura delle vie percorse durante il rilievo, in tempo reale.">
+<meta name="theme-color" content="#1d3570">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CityVisionAI">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone/favicon.png">
+<link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- SCHERMATA 1: elenco paesi -->
+<section id="home" class="screen">
+  <header class="top">
+    <img src="icone/icona-192.png" alt="" class="logo">
+    <div>
+      <h1>CityVisionAI</h1>
+      <p class="sub">Copertura vie del rilievo</p>
+    </div>
+  </header>
+  <main class="home-main">
+    <div id="paesi" class="paesi"></div>
+    <button id="btnAggiungi" class="btn primary wide" type="button">+ Aggiungi un paese</button>
+    <p id="installa" class="hint" hidden></p>
+  </main>
+  <footer class="foot">Vie e mappe: © OpenStreetMap. I tuoi giri restano salvati su questo telefono.</footer>
+</section>
+
+<!-- SCHERMATA 2: aggiungi paese -->
+<section id="aggiungi" class="screen" hidden>
+  <header class="top bar">
+    <button class="icon" type="button" data-back aria-label="Indietro">‹</button>
+    <h2>Aggiungi un paese</h2>
+  </header>
+  <main class="add-main">
+    <form id="formCerca" class="cerca">
+      <input id="qPaese" type="search" placeholder="Nome del paese, es. Chiari" autocomplete="off" enterkeyhint="search">
+      <button class="btn primary" type="submit">Cerca</button>
+    </form>
+    <div id="risultati" class="risultati"></div>
+    <p class="hint">Scarico da OpenStreetMap tutte le vie dentro i confini del comune. Serve internet solo per questo passaggio: poi il paese resta sul telefono.</p>
+  </main>
+</section>
+
+<!-- SCHERMATA 3: mappa di un paese -->
+<section id="mappa" class="screen" hidden>
+  <div id="map"></div>
+  <header class="maptop">
+    <button class="icon solid" type="button" data-back aria-label="Indietro">‹</button>
+    <div class="maptitle">
+      <b id="mNome"></b>
+      <span id="mSub"></span>
+    </div>
+    <div class="mpct" id="mPct">0%</div>
+    <button class="icon solid" type="button" id="btnMenu" aria-label="Altro">⋯</button>
+  </header>
+  <div class="mapbtns">
+    <button class="icon solid" type="button" id="btnSegui" aria-label="Segui la mia posizione" title="Segui la mia posizione">◎</button>
+    <button class="icon solid" type="button" id="btnTutto" aria-label="Vedi tutto il paese" title="Vedi tutto il paese">⤢</button>
+  </div>
+  <div id="gpsInfo" class="gpsinfo" hidden></div>
+  <div class="panel">
+    <div class="bar"><i id="mBar"></i></div>
+    <div class="stats">
+      <div><b id="sKm">0</b><span>km fatti su <em id="sKmTot">0</em></span></div>
+      <div><b id="sOk">0</b><span>vie finite</span></div>
+      <div><b id="sTodo">0</b><span>da fare</span></div>
+    </div>
+    <div class="actions">
+      <button id="btnGiro" class="btn go" type="button">▶ Inizia giro</button>
+      <button id="btnVie" class="btn" type="button">Elenco vie</button>
+    </div>
+  </div>
+
+  <!-- foglio elenco vie -->
+  <div id="sheetVie" class="sheet" hidden>
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <b>Vie del paese</b>
+        <button class="icon" type="button" data-close aria-label="Chiudi">✕</button>
+      </div>
+      <div class="seg" id="filtri">
+        <button type="button" data-f="todo" class="on">Da fare</button>
+        <button type="button" data-f="part">A metà</button>
+        <button type="button" data-f="ok">Finite</button>
+        <button type="button" data-f="all">Tutte</button>
+      </div>
+      <input id="qVia" type="search" placeholder="Cerca una via" autocomplete="off">
+      <div id="elencoVie" class="elenco"></div>
+    </div>
+  </div>
+
+  <!-- foglio menu -->
+  <div id="sheetMenu" class="sheet" hidden>
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <b>Altre azioni</b>
+        <button class="icon" type="button" data-close aria-label="Chiudi">✕</button>
+      </div>
+      <label class="check"><input type="checkbox" id="chkOpt"> Mostra anche strade di campagna e private (grigie tratteggiate)</label>
+      <div class="menu">
+        <button class="btn" type="button" id="btnGiri">I giri fatti</button>
+        <button class="btn" type="button" id="btnEsporta">Salva i giri come file GPX</button>
+        <label class="btn filebtn">Carica un giro da file GPX<input type="file" id="fileGpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple></label>
+        <button class="btn" type="button" id="btnAggiorna">Riscarica le vie da OpenStreetMap</button>
+        <button class="btn danger" type="button" id="btnAzzera">Azzera i giri di questo paese</button>
+        <button class="btn danger" type="button" id="btnElimina">Togli questo paese dall'app</button>
+      </div>
+      <div id="elencoGiri" class="elenco" hidden></div>
+    </div>
+  </div>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="lib/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
