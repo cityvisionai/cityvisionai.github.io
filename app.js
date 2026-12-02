@@ -391,7 +391,8 @@
 
   function preparaMappa() {
     if (map) return;
-    map = L.map("map", { zoomControl: false, attributionControl: true, preferCanvas: true });
+    map = L.map("map", { zoomControl: false, attributionControl: true, preferCanvas: true, rotate: true, bearing: 0, touchRotate: false, shiftKeyRotate: false, rotateControl: false, compassBearing: false });
+    aggiornaBussola();
     const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, crossOrigin: true, opacity: 0.6,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
@@ -629,12 +630,52 @@
   }
   function gpsInfo(t, warn) { const el = $("gpsInfo"); el.hidden = !t; el.textContent = t || ""; el.classList.toggle("warn", !!warn); }
 
+  // ---- senso di marcia: la mappa gira come Google Maps ----
+  let versoMarcia = false, rotta = null, rottaPt = null;
+  try { versoMarcia = localStorage.getItem("cv-verso-marcia") === "1"; } catch (e) { /* niente */ }
+  function calcolaRotta(pt, c) {
+    let h = null;
+    if (c.heading != null && !isNaN(c.heading) && (c.speed || 0) > 1.5) h = c.heading;
+    else if (rottaPt && E.dist(rottaPt, pt) >= 12) {
+      const kx = Math.cos(pt[0] * Math.PI / 180);
+      h = (Math.atan2((pt[1] - rottaPt[1]) * kx, pt[0] - rottaPt[0]) * 180 / Math.PI + 360) % 360;
+    }
+    if (!rottaPt || h !== null || E.dist(rottaPt, pt) >= 12) rottaPt = pt;
+    if (h === null) return;
+    if (rotta === null) rotta = h;
+    else { const d = ((h - rotta + 540) % 360) - 180; rotta = (rotta + 0.6 * d + 360) % 360; }
+    applicaRotta();
+  }
+  function applicaRotta() {
+    if (!map) return;
+    map.setBearing(versoMarcia && rotta !== null ? 360 - rotta : 0);
+    const a = meMarker && meMarker.getElement() && meMarker.getElement().querySelector(".me-arrow");
+    if (a) { a.hidden = rotta === null; a.style.transform = `rotate(${versoMarcia ? 0 : rotta || 0}deg)`; }
+  }
+  function aggiornaBussola() {
+    const b = $("btnBussola");
+    b.classList.toggle("on", versoMarcia);
+    b.innerHTML = versoMarcia ? "▲" : '<b class="nord">N</b>';
+    b.setAttribute("aria-label", versoMarcia ? "Mappa nel senso di marcia: tocca per avere il nord in alto" : "Nord in alto: tocca per girare la mappa nel senso di marcia");
+  }
+  $("btnBussola").addEventListener("click", () => {
+    versoMarcia = !versoMarcia;
+    try { localStorage.setItem("cv-verso-marcia", versoMarcia ? "1" : "0"); } catch (e) { /* niente */ }
+    aggiornaBussola(); applicaRotta();
+    if (versoMarcia) {
+      segui = true; $("btnSegui").classList.add("on");
+      if (ultimoFix) map.setView(ultimoFix, Math.max(map.getZoom(), 17));
+      toast(rotta === null ? "La mappa girerà nel senso di marcia appena parti" : "Mappa nel senso di marcia");
+    } else toast("Nord in alto");
+  });
+
   function suPosizione(pos) {
     const c = pos.coords, pt = [c.latitude, c.longitude], acc = c.accuracy || 999;
     if (!meMarker) {
       accCircle = L.circle(pt, { radius: acc, color: css("--me"), weight: 1, fillOpacity: 0.1, interactive: false }).addTo(map);
-      meMarker = L.marker(pt, { icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
+      meMarker = L.marker(pt, { icon: L.divIcon({ className: "", html: '<div class="me-dot"><i class="me-arrow" hidden></i></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
     } else { meMarker.setLatLng(pt); accCircle.setLatLng(pt).setRadius(acc); }
+    if (acc <= MAX_ACC) calcolaRotta(pt, c);
     if (segui) map.setView(pt, Math.max(map.getZoom(), 17), { animate: true });
     if (acc > MAX_ACC) { gpsInfo(`Segnale GPS debole (±${Math.round(acc)} m): aspetto che migliori`, true); return; }
     gpsInfo(registro ? `Giro in corso · GPS ±${Math.round(acc)} m · ${fmtKm(kmDi(registro.pts) * 1000)} km` : `GPS pronto (±${Math.round(acc)} m). Tocca «Inizia giro» quando parti.`);
@@ -856,6 +897,6 @@
     });
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  window.CV = { motore, puntoDentro, decodifica, codifica }; // per le prove
+  window.CV = { motore, puntoDentro, decodifica, codifica, mappa: () => map }; // per le prove
   primaVolta().then(disegnaHome);
 })();

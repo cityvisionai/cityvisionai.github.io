@@ -14,7 +14,7 @@
 <link rel="icon" href="icone/favicon.png">
 <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
 <link rel="stylesheet" href="lib/leaflet.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -64,6 +64,7 @@
     <button class="icon solid" type="button" id="btnMenu" aria-label="Altro">⋯</button>
   </header>
   <div class="mapbtns">
+    <button class="icon solid" type="button" id="btnBussola" aria-label="Senso di marcia"><b class="nord">N</b></button>
     <button class="icon solid" type="button" id="btnSegui" aria-label="Segui la mia posizione" title="Segui la mia posizione">◎</button>
     <button class="icon solid sat" type="button" id="btnSat" aria-label="Cambia tra mappa e satellite">Satellite</button>
     <button class="icon solid" type="button" id="btnTutto" aria-label="Vedi tutto il paese" title="Vedi tutto il paese">⤢</button>
@@ -146,6 +147,7 @@
 <div id="toast" class="toast" hidden></div>
 
 <script src="lib/leaflet.js"></script>
-<script src="app.js?v=4"></script>
+<script src="lib/leaflet-rotate.js"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

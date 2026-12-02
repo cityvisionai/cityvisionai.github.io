@@ -131,3 +131,8 @@ button, input { font: inherit; color: inherit; }
 .gdot { flex: none; width: 16px; height: 16px; border-radius: 50%; margin-top: 3px; }
 .gtxt { flex: 1; min-width: 0; }
 .gvie { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* bussola e freccia della posizione */
+.nord { font-size: 18px; color: var(--todo); }
+.me-dot { position: relative; }
+.me-arrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: -22px 0 0 -7px; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid var(--me); transform-origin: 7px 22px; }
