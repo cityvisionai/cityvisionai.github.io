@@ -880,6 +880,82 @@
     esci();
   });
 
+  // ================= OROLOGIO PER LE CAMERE (ciak) =================
+  // Tre marcatori ArUco con l'orario in millesimi (modulo 10^9), come il ciak del computer del furgone:
+  // il programma di verifica li legge dai video e allinea ogni camera al GPS.
+  let ciakDa = "home", ciakAnim = 0, ciakScarto = 0, ciakWake = null;
+  const ciakCtx = [0, 1, 2].map((i) => $("cm" + i).getContext("2d"));
+  function disegnaMarcatore(ctx, n) {
+    const d = window.CIAK_DISEGNI[n];
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 8, 8);
+    ctx.fillStyle = "#000"; ctx.fillRect(1, 1, 6, 6);
+    ctx.fillStyle = "#fff";
+    for (let k = 0; k < 16; k++) if (d[k] === "1") ctx.fillRect(2 + (k % 4), 2 + Math.floor(k / 4), 1, 1);
+  }
+  const due = (n) => String(n).padStart(2, "0");
+  function ciakGiro() {
+    const t = Date.now() + ciakScarto;
+    const ms = Math.round(t) % 1e9;
+    disegnaMarcatore(ciakCtx[0], Math.floor(ms / 1e6));
+    disegnaMarcatore(ciakCtx[1], Math.floor(ms / 1000) % 1000);
+    disegnaMarcatore(ciakCtx[2], ms % 1000);
+    const d = new Date(t);
+    $("ciakOra").textContent = `${due(d.getHours())}:${due(d.getMinutes())}:${due(d.getSeconds())}.${Math.floor(d.getMilliseconds() / 100)}`;
+    $("ciakData").textContent = d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " · UTC " + d.toISOString().substring(11, 23);
+    ciakAnim = requestAnimationFrame(ciakGiro);
+  }
+  // controllo l'orologio del telefono con un orario preso da internet (se c'è campo)
+  async function ciakControlla() {
+    const fonti = [
+      async () => { const r = await fetch("https://worldtimeapi.org/api/timezone/Etc/UTC", { cache: "no-store" }); const j = await r.json(); return Date.parse(j.utc_datetime); },
+      async () => { const r = await fetch("https://timeapi.io/api/Time/current/zone?timeZone=UTC", { cache: "no-store" }); const j = await r.json(); return Date.parse(j.dateTime + "Z"); },
+    ];
+    for (const f of fonti) {
+      try {
+        let best = null;
+        for (let i = 0; i < 3; i++) {
+          const t0 = Date.now(); const srv = await f(); const t1 = Date.now();
+          if (!isFinite(srv)) throw new Error("orario non valido");
+          const rtt = t1 - t0, off = srv - (t0 + t1) / 2;
+          if (!best || rtt < best.rtt) best = { rtt, off };
+        }
+        if (best.rtt > 800) continue;
+        const incertezza = best.rtt / 2;
+        if (Math.abs(best.off) > incertezza + 50) {
+          ciakScarto = best.off;
+          $("ciakStato").textContent = `L'orologio del telefono era ${best.off > 0 ? "indietro" : "avanti"} di ${(Math.abs(best.off) / 1000).toFixed(2)} s: corretto con l'orario di internet (±${(incertezza / 1000).toFixed(2)} s)`;
+        } else {
+          ciakScarto = 0;
+          $("ciakStato").textContent = `Orologio del telefono giusto (controllato su internet, ±${(incertezza / 1000).toFixed(2)} s)`;
+        }
+        return;
+      } catch (e) { /* provo la fonte successiva */ }
+    }
+    $("ciakStato").textContent = "Orario del telefono (senza internet non posso controllarlo: di solito è giusto al decimo di secondo)";
+  }
+  async function apriCiak() {
+    const scr = [...document.querySelectorAll(".screen")].find((x) => !x.hidden);
+    ciakDa = scr ? scr.id : "home";
+    show("ciak");
+    $("ciakStato").textContent = "Controllo l'orario…";
+    cancelAnimationFrame(ciakAnim); ciakGiro();
+    try { if ("wakeLock" in navigator && !ciakWake) ciakWake = await navigator.wakeLock.request("screen"); } catch (e) { ciakWake = null; }
+    ciakControlla();
+  }
+  async function chiudiCiak() {
+    cancelAnimationFrame(ciakAnim);
+    if (ciakWake) { try { await ciakWake.release(); } catch (e) { /* già rilasciato */ } ciakWake = null; }
+    show(ciakDa);
+    if (ciakDa === "mappa" && map) map.invalidateSize();
+  }
+  for (const b of document.querySelectorAll("[data-ciak]")) b.addEventListener("click", apriCiak);
+  $("btnChiudiCiak").addEventListener("click", chiudiCiak);
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState === "visible" && !$("ciak").hidden && !ciakWake) {
+      try { ciakWake = await navigator.wakeLock.request("screen"); } catch (e) { ciakWake = null; }
+    }
+  });
+
   // ================= avvio =================
   // aggiornamenti: controllo all'apertura e quando si torna all'app; se c'è una versione nuova ricarico da solo
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {

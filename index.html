@@ -14,7 +14,7 @@
 <link rel="icon" href="icone/favicon.png">
 <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
 <link rel="stylesheet" href="lib/leaflet.css">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -30,6 +30,7 @@
   <main class="home-main">
     <div id="paesi" class="paesi"></div>
     <button id="btnAggiungi" class="btn primary wide" type="button">+ Aggiungi un paese</button>
+    <button class="btn wide" type="button" data-ciak>⏱ Orologio per le camere</button>
     <p id="installa" class="hint" hidden></p>
   </main>
   <footer class="foot">Vie e mappe: © OpenStreetMap. I tuoi giri restano salvati su questo telefono.</footer>
@@ -61,6 +62,7 @@
       <span id="mSub"></span>
     </div>
     <div class="mpct" id="mPct">0%</div>
+    <button class="icon solid" type="button" data-ciak aria-label="Orologio per le camere">⏱</button>
     <button class="icon solid" type="button" id="btnMenu" aria-label="Altro">⋯</button>
   </header>
   <div class="mapbtns">
@@ -144,10 +146,24 @@
   </div>
 </section>
 
+<!-- SCHERMATA 4: orologio per le camere (ciak) -->
+<section id="ciak" class="screen" hidden>
+  <div class="ciak-top">
+    <button class="btn" type="button" id="btnChiudiCiak">‹ Chiudi</button>
+    <span class="ciak-tit">Orologio per le camere</span>
+  </div>
+  <div class="ciak-fila"><canvas id="cm0" width="8" height="8"></canvas><canvas id="cm1" width="8" height="8"></canvas><canvas id="cm2" width="8" height="8"></canvas></div>
+  <div class="ciak-ora" id="ciakOra">--:--:--.-</div>
+  <div class="ciak-data" id="ciakData"></div>
+  <div class="ciak-stato" id="ciakStato">Controllo l'orario…</div>
+  <p class="ciak-hint">Inquadra lo schermo con ogni camera per 3-4 secondi, a inizio e a fine giro. Luminosità al massimo; meglio col telefono in orizzontale e vicino all'obiettivo.</p>
+</section>
+
 <div id="toast" class="toast" hidden></div>
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate.js"></script>
-<script src="app.js?v=5"></script>
+<script src="lib/ciak-aruco.js"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
