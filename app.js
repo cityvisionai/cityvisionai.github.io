@@ -948,6 +948,26 @@
     show(ciakDa);
     if (ciakDa === "mappa" && map) map.invalidateSize();
   }
+  // Ciak con l'ora del GPS: lo serve il programma del computer del furgone (cityvision.avvio --ciak)
+  // sulla stessa rete WiFi. Lo apro come pagina a parte perché l'app è su https e non può
+  // leggere direttamente un indirizzo http della rete locale.
+  const CIAK_PORTA = 8765;
+  $("ciakIp").value = localStorage.getItem("cv-ciak-ip") || "";
+  function ciakIndirizzo() {
+    let v = $("ciakIp").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    if (!v) return "";
+    if (!/:\d+$/.test(v)) v += ":" + CIAK_PORTA;
+    return "http://" + v + "/";
+  }
+  function ciakAggiornaLink() {
+    localStorage.setItem("cv-ciak-ip", $("ciakIp").value.trim());
+    $("ciakGps").href = ciakIndirizzo() || "#";
+  }
+  $("ciakIp").addEventListener("input", ciakAggiornaLink);
+  ciakAggiornaLink();
+  $("ciakGps").addEventListener("click", (e) => {
+    if (!ciakIndirizzo()) { e.preventDefault(); toast("Scrivi l'indirizzo che il programma del computer mostra all'avvio"); $("ciakIp").focus(); }
+  });
   for (const b of document.querySelectorAll("[data-ciak]")) b.addEventListener("click", apriCiak);
   $("btnChiudiCiak").addEventListener("click", chiudiCiak);
   document.addEventListener("visibilitychange", async () => {

@@ -148,4 +148,7 @@ button, input { font: inherit; color: inherit; }
 .ciak-data { font-size: min(4.2vw, 4vh); font-variant-numeric: tabular-nums; text-align: center; }
 .ciak-stato { font-size: min(3.6vw, 3.2vh); color: #333; text-align: center; max-width: 90%; }
 .ciak-hint { font-size: min(3.4vw, 3vh); color: #666; text-align: center; max-width: 90%; margin: 0; }
-@media (orientation: landscape) and (max-height: 500px) { .ciak-hint, .ciak-tit { display: none; } .ciak-fila canvas { width: min(29vw, 52vh); height: min(29vw, 52vh); } }
+.ciak-gps { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 95%; }
+.ciak-gps input { flex: 1 1 200px; min-width: 0; font-size: 16px; padding: 8px 10px; border: 1px solid #ccc; border-radius: 10px; color: #000; background: #fff; }
+.ciak-gps .btn { background: #0b3d6e; color: #fff; border-color: #0b3d6e; text-decoration: none; }
+@media (orientation: landscape) and (max-height: 500px) { .ciak-hint, .ciak-tit, .ciak-gps { display: none; } .ciak-fila canvas { width: min(29vw, 52vh); height: min(29vw, 52vh); } }
